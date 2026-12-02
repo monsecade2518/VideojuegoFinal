@@ -3,7 +3,9 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class CameraFollow2D : MonoBehaviour
 {
-    private const float FramingMargin = 0.08f;
+    private const float FramingMargin = 0.16f;
+    private const float EdgeSmoothTime = 0.07f;
+    private const float OffsetSmoothTime = 0.35f;
 
     [Header("Target")]
     [SerializeField] private Transform target;
@@ -33,6 +35,8 @@ public class CameraFollow2D : MonoBehaviour
     private Vector3 velocity; // Internal state for SmoothDamp.
     private Vector3 lastTargetPos;
     private Vector2 currentLookAhead;
+    private float currentOffsetY;
+    private float offsetVelocityY;
     private Vector2 shakeOffset;
     private Vector3 appliedShakeOffset;
 
@@ -45,6 +49,8 @@ public class CameraFollow2D : MonoBehaviour
     {
         velocity = Vector3.zero;
         currentLookAhead = Vector2.zero;
+        currentOffsetY = offset.y;
+        offsetVelocityY = 0f;
 
         if (target != null)
         {
@@ -57,6 +63,12 @@ public class CameraFollow2D : MonoBehaviour
     {
         if (target == null)
             return;
+
+        float deltaTime = Time.deltaTime;
+        bool useSafeFraming = keepTargetInView && cam.orthographic;
+        if (useSafeFraming && deltaTime > 0f)
+            currentOffsetY = Mathf.SmoothDamp(currentOffsetY, offset.y, ref offsetVelocityY, OffsetSmoothTime,
+                Mathf.Infinity, deltaTime);
 
         Vector3 followPosition = transform.position - appliedShakeOffset;
         Vector3 desired = followPosition;
@@ -75,10 +87,11 @@ public class CameraFollow2D : MonoBehaviour
         currentLookAhead = Vector2.Lerp(
             currentLookAhead,
             lookGoal,
-            Time.deltaTime / Mathf.Max(lookAheadSmooth, 0.001f)
+            deltaTime / Mathf.Max(lookAheadSmooth, 0.001f)
         );
 
-        Vector2 focus = (Vector2)target.position + offset + currentLookAhead;
+        Vector2 framingOffset = new Vector2(offset.x, useSafeFraming ? currentOffsetY : offset.y);
+        Vector2 focus = (Vector2)target.position + framingOffset + currentLookAhead;
 
         // 2. Dead zone: only move when the focus point leaves the box.
         if (followX)
@@ -105,15 +118,7 @@ public class CameraFollow2D : MonoBehaviour
             desired.y = fixedY;
         }
 
-        bool useSafeFraming = keepTargetInView && cam.orthographic;
-        Vector2 horizontalLimits = default;
-        Vector2 verticalLimits = default;
-        if (useSafeFraming)
-        {
-            GetFramingLimits(out horizontalLimits, out verticalLimits);
-            desired = ClampToFraming(desired, horizontalLimits, verticalLimits);
-        }
-        else if (levelBounds != null)
+        if (!useSafeFraming && levelBounds != null)
         {
             desired = ClampToBounds(desired);
         }
@@ -122,28 +127,26 @@ public class CameraFollow2D : MonoBehaviour
         desired.z = -10f;
 
         // 5. Smooth toward the desired position.
-        Vector3 smoothedPosition = Vector3.SmoothDamp(
-            followPosition,
-            desired,
-            ref velocity,
-            smoothTime
-        );
-
+        Vector3 smoothedPosition;
+        Vector3 visiblePosition;
         if (useSafeFraming)
         {
-            Vector3 correctedPosition = ClampToFraming(smoothedPosition, horizontalLimits, verticalLimits);
-            if (correctedPosition.x != smoothedPosition.x)
-                velocity.x = 0f;
-            if (correctedPosition.y != smoothedPosition.y)
-                velocity.y = 0f;
-            smoothedPosition = correctedPosition;
+            GetFramingLimits(out FramingLimits horizontal, out FramingLimits vertical);
+            smoothedPosition = new Vector3(
+                SmoothFramingAxis(followPosition.x, desired.x, horizontal, ref velocity.x, deltaTime),
+                SmoothFramingAxis(followPosition.y, desired.y, vertical, ref velocity.y, deltaTime),
+                Mathf.SmoothDamp(followPosition.z, desired.z, ref velocity.z, smoothTime));
+            visiblePosition = smoothedPosition + (Vector3)shakeOffset;
+            visiblePosition.x = Mathf.Clamp(visiblePosition.x, horizontal.Visible.x, horizontal.Visible.y);
+            visiblePosition.y = Mathf.Clamp(visiblePosition.y, vertical.Visible.x, vertical.Visible.y);
         }
-
-        Vector3 visiblePosition = smoothedPosition + (Vector3)shakeOffset;
-        if (useSafeFraming)
-            visiblePosition = ClampToFraming(visiblePosition, horizontalLimits, verticalLimits);
-        else if (shakeOffset.sqrMagnitude > 0f && levelBounds != null)
-            visiblePosition = ClampToBounds(visiblePosition);
+        else
+        {
+            smoothedPosition = Vector3.SmoothDamp(followPosition, desired, ref velocity, smoothTime);
+            visiblePosition = smoothedPosition + (Vector3)shakeOffset;
+            if (shakeOffset.sqrMagnitude > 0f && levelBounds != null)
+                visiblePosition = ClampToBounds(visiblePosition);
+        }
 
         appliedShakeOffset = visiblePosition - smoothedPosition;
         transform.position = visiblePosition;
@@ -164,7 +167,7 @@ public class CameraFollow2D : MonoBehaviour
         SetShakeOffset(Vector2.zero);
     }
 
-    private void GetFramingLimits(out Vector2 horizontal, out Vector2 vertical)
+    private void GetFramingLimits(out FramingLimits horizontal, out FramingLimits vertical)
     {
         float halfHeight = cam.orthographicSize;
         float halfWidth = halfHeight * cam.aspect;
@@ -212,33 +215,55 @@ public class CameraFollow2D : MonoBehaviour
         return new Vector2(min, max);
     }
 
-    private static Vector2 GetFramingLimitsForAxis(float targetMin, float targetMax, float halfView, Vector2 levelLimits)
+    private static FramingLimits GetFramingLimitsForAxis(float targetMin, float targetMax, float halfView, Vector2 levelLimits)
     {
         float fullMin = targetMax - halfView;
         float fullMax = targetMin + halfView;
         if (fullMin > fullMax)
         {
             float center = (targetMin + targetMax) * 0.5f;
-            return new Vector2(center, center);
+            Vector2 centered = new Vector2(center, center);
+            return new FramingLimits(centered, centered);
         }
 
-        float margin = halfView * 2f * FramingMargin;
-        float paddedMin = Mathf.Max(fullMin + margin, levelLimits.x);
-        float paddedMax = Mathf.Min(fullMax - margin, levelLimits.y);
-        if (paddedMin <= paddedMax)
-            return new Vector2(paddedMin, paddedMax);
-
-        // Relax the margin first and move past the level bounds only as far as visibility requires.
-        return new Vector2(
+        // Keep level bounds whenever the sprite still fits in the viewport.
+        Vector2 visible = new Vector2(
             Mathf.Clamp(levelLimits.x, fullMin, fullMax),
             Mathf.Clamp(levelLimits.y, fullMin, fullMax));
+        float margin = Mathf.Min(halfView * 2f * FramingMargin, (fullMax - fullMin) * 0.5f);
+        Vector2 preferred = new Vector2(
+            Mathf.Clamp(fullMin + margin, visible.x, visible.y),
+            Mathf.Clamp(fullMax - margin, visible.x, visible.y));
+        return new FramingLimits(preferred, visible);
     }
 
-    private static Vector3 ClampToFraming(Vector3 position, Vector2 horizontal, Vector2 vertical)
+    private float SmoothFramingAxis(float position, float desired, FramingLimits limits, ref float axisVelocity,
+        float deltaTime)
     {
-        position.x = Mathf.Clamp(position.x, horizontal.x, horizontal.y);
-        position.y = Mathf.Clamp(position.y, vertical.x, vertical.y);
-        return position;
+        float preferredPosition = Mathf.Clamp(desired, limits.Preferred.x, limits.Preferred.y);
+        float proximity = Mathf.Max(
+            Mathf.InverseLerp(limits.Preferred.x, limits.Visible.x, position),
+            Mathf.InverseLerp(limits.Preferred.y, limits.Visible.y, position));
+        float response = Mathf.SmoothStep(smoothTime, Mathf.Min(smoothTime, EdgeSmoothTime), proximity);
+        float next = deltaTime > 0f
+            ? Mathf.SmoothDamp(position, preferredPosition, ref axisVelocity, response, Mathf.Infinity, deltaTime)
+            : position;
+        float corrected = Mathf.Clamp(next, limits.Visible.x, limits.Visible.y);
+        if (corrected != next)
+            axisVelocity = 0f;
+        return corrected;
+    }
+
+    private readonly struct FramingLimits
+    {
+        public readonly Vector2 Preferred;
+        public readonly Vector2 Visible;
+
+        public FramingLimits(Vector2 preferred, Vector2 visible)
+        {
+            Preferred = preferred;
+            Visible = visible;
+        }
     }
 
     private Vector3 ClampToBounds(Vector3 pos)

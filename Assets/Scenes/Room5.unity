@@ -549704,7 +549704,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CambiaCamera
   cameraFollow: {fileID: 519420033}
-  nuevoOffsetY: 2
+  nuevoOffsetY: 0
 --- !u!61 &1872752730
 BoxCollider2D:
   m_ObjectHideFlags: 0
