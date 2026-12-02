@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -40,6 +41,7 @@ public class MoverCamaraFinal : MonoBehaviour
 
     public bool Temblando => temblando;
     public int NumeroTemblor { get; private set; }
+    public event Action<bool> TemblorCambiado;
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -134,6 +136,7 @@ public class MoverCamaraFinal : MonoBehaviour
         inicioTemblor = ahora;
         NumeroTemblor++;
         temblando = true;
+        TemblorCambiado?.Invoke(temblando);
     }
 
     private void DetenerTemblor()
@@ -144,6 +147,8 @@ public class MoverCamaraFinal : MonoBehaviour
         temblando = false;
         if (seguimiento != null)
             seguimiento.SetShakeOffset(Vector2.zero);
+
+        TemblorCambiado?.Invoke(temblando);
     }
 
     private IEnumerator AnimarTramo(Vector3 destino, Rect viewportDestino, float tamanoDestino, float duracion)

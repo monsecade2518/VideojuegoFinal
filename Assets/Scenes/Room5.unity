@@ -506716,6 +506716,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 604402672}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &1707864612 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 681212070049924718, guid: e771b59b26cf19844a73c85214079baf, type: 3}
+  m_PrefabInstance: {fileID: 329796252}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1708071230
 GameObject:
   m_ObjectHideFlags: 0
@@ -527399,7 +527404,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlantAnimation
   velocidad: 10
   tagInvisibleWall: InvisibleWall
-  visual: {fileID: 0}
+  visual: {fileID: 1707864612}
 --- !u!50 &1787109280
 Rigidbody2D:
   serializedVersion: 5

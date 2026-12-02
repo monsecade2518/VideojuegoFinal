@@ -72,16 +72,48 @@ public class XPpointsManager : MonoBehaviour
         nombreRoomActual = "";
     }
 
-      private void OnGUI()
+     
+private void OnGUI()
 {
-        GUIStyle estilo = new GUIStyle(GUI.skin.label);
-        estilo.fontSize = 28;
-        estilo.normal.textColor = Color.white;
+    // Escala proporcional respecto a Full HD
+    float escala = Screen.height / 1080f;
 
-        if (iconoXP != null)
-            GUI.DrawTexture(new Rect(20, 63, 32, 32), iconoXP, ScaleMode.ScaleToFit);
+    GUIStyle estilo = new GUIStyle(GUI.skin.label);
+    estilo.fontSize = Mathf.RoundToInt(60 * escala);
+    estilo.normal.textColor = Color.white;
+    estilo.fontStyle = FontStyle.Bold;
 
-        GUI.Label(new Rect(60, 60, 240, 50), puntosActuales.ToString(), estilo);
+    // Tamaño y posición del icono
+    float tamanoIcono = 80 * escala;
+    float margenIzquierdo = 30 * escala;
+    float margenSuperior = 120 * escala;
+
+    if (iconoXP != null)
+    {
+        GUI.DrawTexture(
+            new Rect(
+                margenIzquierdo,
+                margenSuperior,
+                tamanoIcono,
+                tamanoIcono
+            ),
+            iconoXP,
+            ScaleMode.ScaleToFit
+        );
+    }
+
+    // Posición del contador
+    GUI.Label(
+        new Rect(
+            margenIzquierdo + tamanoIcono + (15 * escala),
+            margenSuperior,
+            150 * escala,
+            60 * escala
+        ),
+        puntosActuales.ToString(),
+        estilo
+    );
 }
+
 
 }

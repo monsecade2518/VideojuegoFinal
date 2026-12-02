@@ -139,16 +139,48 @@ public class LivesManager : MonoBehaviour
         CinematicaRoomVista = false;
     }
 
-    private void OnGUI()
+    
+private void OnGUI()
 {
+    // Escala proporcional respecto a Full HD
+    float escala = Screen.height / 1080f;
+
     GUIStyle estilo = new GUIStyle(GUI.skin.label);
-    estilo.fontSize = 28;
+    estilo.fontSize = Mathf.RoundToInt(60 * escala);
     estilo.normal.textColor = Color.white;
+    estilo.fontStyle = FontStyle.Bold;
+
+    // Tamaño y posición del icono
+    float tamanoIcono = 80 * escala;
+    float margenIzquierdo = 30 * escala;
+    float margenSuperior = 30 * escala;
 
     if (iconoXP != null)
-        GUI.DrawTexture(new Rect(20, 20, 32, 32), iconoXP, ScaleMode.ScaleToFit);
+    {
+        GUI.DrawTexture(
+            new Rect(
+                margenIzquierdo,
+                margenSuperior,
+                tamanoIcono,
+                tamanoIcono
+            ),
+            iconoXP,
+            ScaleMode.ScaleToFit
+        );
+    }
 
-    GUI.Label(new Rect(60, 20, 300, 50), vidasActuales.ToString(), estilo);
+    // Posición del contador
+    GUI.Label(
+        new Rect(
+            margenIzquierdo + tamanoIcono + (15 * escala),
+            margenSuperior,
+            150 * escala,
+            60 * escala
+        ),
+        vidasActuales.ToString(),
+        estilo
+    );
 }
+
 
 }

@@ -14,7 +14,7 @@ public class Prompts : MonoBehaviour
     private const float Separacion = 8f;
     private const float DuracionMinima = 4f;
     private const float PalabrasPorSegundo = 3f;
-    private const float AltoBoton = 30f;
+    private const float AltoBoton = 46f;
 
     [SerializeField] private Modo modo = Modo.Panel;
     [SerializeField, Tooltip("Asigna el componente Prompts en modo Panel de esta sala.")]
@@ -26,6 +26,7 @@ public class Prompts : MonoBehaviour
     private GUIContent avisoActual;
     private float finAviso;
     private GUIStyle estiloHistorial;
+    private GUIStyle estiloBotonHistorial;
     private GUIStyle estiloAviso;
     private GUIStyle estiloSombra;
     private Vector2 desplazamiento;
@@ -97,19 +98,20 @@ public class Prompts : MonoBehaviour
 
     private void DibujarHistorial()
     {
-        float anchoPanel = Mathf.Min(420f, Screen.width - Margen * 2f);
-        Rect boton = new Rect(Margen, Screen.height - Margen - AltoBoton, Mathf.Min(112f, anchoPanel), AltoBoton);
+        float anchoPanel = Mathf.Min(640f, Screen.width - Margen * 2f);
+        Rect boton = new Rect(Margen, Screen.height - Margen - AltoBoton, Mathf.Min(168f, anchoPanel), AltoBoton);
         float altoMaximo = Mathf.Min(Screen.height * 0.45f, boton.y - Margen - Separacion);
         if (anchoPanel <= 60f || altoMaximo <= 0f) return;
 
-        if (GUI.Button(boton, historialAbierto ? "Prompts -" : "Prompts +"))
+        estiloBotonHistorial ??= new GUIStyle(GUI.skin.button) { fontSize = 22 };
+        if (GUI.Button(boton, historialAbierto ? "Prompts -" : "Prompts +", estiloBotonHistorial))
             historialAbierto = !historialAbierto;
 
         if (!historialAbierto) return;
 
         estiloHistorial ??= new GUIStyle(GUI.skin.label)
         {
-            fontSize = 17,
+            fontSize = 26,
             alignment = TextAnchor.MiddleLeft,
             wordWrap = true,
             richText = false,
@@ -175,14 +177,14 @@ public class Prompts : MonoBehaviour
 
     private void DibujarAvisoCentral()
     {
-        float ancho = Mathf.Min(520f, Screen.width - Margen * 2f);
+        float ancho = Mathf.Min(820f, Screen.width - Margen * 2f);
         if (ancho <= 60f) return;
 
         if (estiloAviso == null)
         {
             estiloAviso = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 20,
+                fontSize = 34,
                 alignment = TextAnchor.MiddleCenter,
                 wordWrap = true,
                 richText = false,
