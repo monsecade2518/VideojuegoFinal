@@ -13,6 +13,8 @@ public class CambiarFondoZona : MonoBehaviour
     [Tooltip("Déjalo desmarcado para la ENTRADA a la cueva. Márcalo para la SALIDA de la cueva.")]
     public bool esSalida = false;
 
+    [SerializeField] private CambiarFondoZona controladorFondo = null;
+
     [Header("Ajustes")]
     public float velocidadTransicion = 2f;
     public string tagJugador = "Player";
@@ -24,12 +26,14 @@ public class CambiarFondoZona : MonoBehaviour
     private ParallaxFondo[] parallaxExterior;
     private ParallaxFondo[] parallaxCueva;
 
-    private static bool enCueva = false;
-    private static float alphaCuevaActual = 0f;
-    private static bool inicializado = false;
+    private bool enCueva;
+    private float alphaCuevaActual;
 
-    void Start()
+    private void Start()
     {
+        if (controladorFondo != null)
+            return;
+
         if (padreExterior != null)
         {
             padreExterior.SetActive(true);
@@ -46,37 +50,27 @@ public class CambiarFondoZona : MonoBehaviour
             alphasMaximosCueva = GuardarAlphasOriginales(spritesCueva);
         }
 
-        if (!inicializado)
-        {
-            enCueva = empezarEnCueva;
-            alphaCuevaActual = empezarEnCueva ? 1f : 0f;
+        enCueva = empezarEnCueva;
+        alphaCuevaActual = enCueva ? 1f : 0f;
+        AplicarFundido();
 
-            SetAlphaGrupo(spritesExterior, alphasMaximosExterior, empezarEnCueva ? 0f : 1f);
-            SetAlphaGrupo(spritesCueva, alphasMaximosCueva, empezarEnCueva ? 1f : 0f);
-
-            // El exterior siempre acompaña la cámara para estar en su sitio al salir
-            SetParallaxActivo(parallaxExterior, true);
-            SetParallaxActivo(parallaxCueva, empezarEnCueva);
-
-            inicializado = true;
-        }
+        // El exterior siempre acompaña la cámara para estar en su sitio al salir
+        SetParallaxActivo(parallaxExterior, true);
+        SetParallaxActivo(parallaxCueva, enCueva);
     }
 
-    void OnDestroy()
+    private void Update()
     {
-        inicializado = false;
-    }
+        if (controladorFondo != null)
+            return;
 
-    void Update()
-    {
         float alphaObjetivo = enCueva ? 1f : 0f;
 
         if (!Mathf.Approximately(alphaCuevaActual, alphaObjetivo))
         {
             alphaCuevaActual = Mathf.MoveTowards(alphaCuevaActual, alphaObjetivo, velocidadTransicion * Time.deltaTime);
 
-            SetAlphaGrupo(spritesCueva, alphasMaximosCueva, alphaCuevaActual);
-            SetAlphaGrupo(spritesExterior, alphasMaximosExterior, 1f - alphaCuevaActual);
+            AplicarFundido();
         }
     }
 
@@ -84,7 +78,7 @@ public class CambiarFondoZona : MonoBehaviour
     {
         if (other.CompareTag(tagJugador))
         {
-            CambiarEstado(!esSalida);
+            NotificarEstado(!esSalida);
         }
     }
 
@@ -94,11 +88,14 @@ public class CambiarFondoZona : MonoBehaviour
         {
             bool salioPorLaDerecha = other.transform.position.x > transform.position.x;
 
-            if (!esSalida)
-                CambiarEstado(salioPorLaDerecha);
-            else
-                CambiarEstado(!salioPorLaDerecha);
+            NotificarEstado(esSalida ? !salioPorLaDerecha : salioPorLaDerecha);
         }
+    }
+
+    private void NotificarEstado(bool entrandoACueva)
+    {
+        CambiarFondoZona controlador = controladorFondo != null ? controladorFondo : this;
+        controlador.CambiarEstado(entrandoACueva);
     }
 
     private void CambiarEstado(bool entrandoACueva)
@@ -107,6 +104,12 @@ public class CambiarFondoZona : MonoBehaviour
         enCueva = entrandoACueva;
 
         SetParallaxActivo(parallaxCueva, enCueva);
+    }
+
+    private void AplicarFundido()
+    {
+        SetAlphaGrupo(spritesCueva, alphasMaximosCueva, alphaCuevaActual);
+        SetAlphaGrupo(spritesExterior, alphasMaximosExterior, 1f - alphaCuevaActual);
     }
 
     private void SetParallaxActivo(ParallaxFondo[] lista, bool activo)

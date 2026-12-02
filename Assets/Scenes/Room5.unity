@@ -27708,6 +27708,7 @@ MonoBehaviour:
   padreCueva: {fileID: 62114955}
   empezarEnCueva: 0
   esSalida: 0
+  controladorFondo: {fileID: 0}
   velocidadTransicion: 2
   tagJugador: Player
 --- !u!61 &95667083
@@ -146373,6 +146374,7 @@ MonoBehaviour:
   padreCueva: {fileID: 62114955}
   empezarEnCueva: 0
   esSalida: 1
+  controladorFondo: {fileID: 95667082}
   velocidadTransicion: 2
   tagJugador: Player
 --- !u!61 &515177095
@@ -163592,99 +163594,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!1 &573175160
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 573175161}
-  - component: {fileID: 573175163}
-  - component: {fileID: 573175162}
-  m_Layer: 0
-  m_Name: CambiaCam (20)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &573175161
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573175160}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 370, y: 40.2, z: 0}
-  m_LocalScale: {x: 3.6676855, y: 1.2810994, z: 2.4637}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2075413980}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &573175162
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573175160}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a42ce74041ec704e8acea936dfedd97, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CambiaCamera
-  cameraFollow: {fileID: 519420033}
-  nuevoOffsetY: 6
---- !u!61 &573175163
-BoxCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573175160}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
-  m_EdgeRadius: 0
 --- !u!1 &573236262
 GameObject:
   m_ObjectHideFlags: 0
@@ -480324,8 +480233,8 @@ Transform:
   m_GameObject: {fileID: 1610056985}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 362.6, y: 40.7, z: 0}
-  m_LocalScale: {x: 12.841435, y: 1.2810994, z: 2.4637}
+  m_LocalPosition: {x: 363.83, y: 40.7, z: 0}
+  m_LocalScale: {x: 15.236362, y: 1.2810994, z: 2.4637}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2075413980}
@@ -546424,7 +546333,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CambiaCamera
   cameraFollow: {fileID: 519420033}
-  nuevoOffsetY: 5
+  nuevoOffsetY: 3
 --- !u!61 &1860025869
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -606325,7 +606234,6 @@ Transform:
   - {fileID: 239307756}
   - {fileID: 598898499}
   - {fileID: 1610056986}
-  - {fileID: 573175161}
   - {fileID: 29978015}
   - {fileID: 983596979}
   - {fileID: 197111210}
