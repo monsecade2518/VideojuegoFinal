@@ -8,6 +8,9 @@ using UnityEngine.UI;
 public class MoverCamaraFinal : MonoBehaviour
 {
     private const double IntervaloTemblor = 10.0;
+    private const double SegundosAvisoTemblor = 3.0;
+    private const float PulsosAvisoPorSegundo = 2f;
+    private const float OpacidadMaximaAviso = 0.32f;
 
     [SerializeField] private Camera camara;
     [SerializeField, Min(0f)] private float distanciaDerecha = 20f;
@@ -35,6 +38,8 @@ public class MoverCamaraFinal : MonoBehaviour
     private RectTransform franjaInferior;
     private RectTransform franjaIzquierda;
     private RectTransform franjaDerecha;
+    private Canvas lienzoAvisoTemblor;
+    private Image imagenAvisoTemblor;
     private double siguienteTemblor = double.PositiveInfinity;
     private double inicioTemblor;
     private bool temblando;
@@ -123,7 +128,9 @@ public class MoverCamaraFinal : MonoBehaviour
             }
         }
 
-        if (ahora < siguienteTemblor)
+        double segundosRestantes = siguienteTemblor - ahora;
+        ActualizarAvisoTemblor(segundosRestantes);
+        if (segundosRestantes > 0.0)
             return;
 
         siguienteTemblor += IntervaloTemblor;
@@ -137,6 +144,31 @@ public class MoverCamaraFinal : MonoBehaviour
         NumeroTemblor++;
         temblando = true;
         TemblorCambiado?.Invoke(temblando);
+    }
+
+    private void ActualizarAvisoTemblor(double segundosRestantes)
+    {
+        bool mostrar = segundosRestantes > 0.0 && segundosRestantes <= SegundosAvisoTemblor &&
+            !temblando && seguimiento != null && seguimiento.isActiveAndEnabled;
+        if (!mostrar)
+        {
+            if (lienzoAvisoTemblor != null)
+                lienzoAvisoTemblor.enabled = false;
+            return;
+        }
+
+        if (lienzoAvisoTemblor == null)
+        {
+            lienzoAvisoTemblor = CrearLienzoPantalla("Aviso de temblor");
+            imagenAvisoTemblor = CrearImagenPantalla(lienzoAvisoTemblor, "Pulso rojo");
+            AjustarRectangulo(imagenAvisoTemblor.rectTransform, Vector2.zero, Vector2.one);
+        }
+
+        float transcurrido = (float)(SegundosAvisoTemblor - segundosRestantes);
+        float fase = transcurrido * PulsosAvisoPorSegundo * 2f * Mathf.PI;
+        float pulso = 0.5f * (1f - Mathf.Cos(fase));
+        imagenAvisoTemblor.color = new Color(1f, 0f, 0f, pulso * OpacidadMaximaAviso);
+        lienzoAvisoTemblor.enabled = true;
     }
 
     private void DetenerTemblor()
@@ -177,27 +209,37 @@ public class MoverCamaraFinal : MonoBehaviour
 
     private void CrearFranjas()
     {
-        var objeto = new GameObject("Franjas de la cinemática", typeof(RectTransform), typeof(Canvas));
-        SceneManager.MoveGameObjectToScene(objeto, gameObject.scene);
-        lienzoFranjas = objeto.GetComponent<Canvas>();
-        lienzoFranjas.renderMode = RenderMode.ScreenSpaceOverlay;
-        lienzoFranjas.targetDisplay = camara.targetDisplay;
-
+        lienzoFranjas = CrearLienzoPantalla("Franjas de la cinemática");
         franjaSuperior = CrearFranja("Superior");
         franjaInferior = CrearFranja("Inferior");
         franjaIzquierda = CrearFranja("Izquierda");
         franjaDerecha = CrearFranja("Derecha");
     }
 
+    private Canvas CrearLienzoPantalla(string nombre)
+    {
+        var objeto = new GameObject(nombre, typeof(RectTransform), typeof(Canvas));
+        SceneManager.MoveGameObjectToScene(objeto, gameObject.scene);
+        var lienzo = objeto.GetComponent<Canvas>();
+        lienzo.renderMode = RenderMode.ScreenSpaceOverlay;
+        lienzo.targetDisplay = camara.targetDisplay;
+        return lienzo;
+    }
+
     private RectTransform CrearFranja(string nombre)
+    {
+        Image imagen = CrearImagenPantalla(lienzoFranjas, nombre);
+        imagen.color = Color.black;
+        return imagen.rectTransform;
+    }
+
+    private static Image CrearImagenPantalla(Canvas lienzo, string nombre)
     {
         var objeto = new GameObject(nombre, typeof(RectTransform), typeof(Image));
         var imagen = objeto.GetComponent<Image>();
-        imagen.color = Color.black;
         imagen.raycastTarget = false;
-        RectTransform rect = imagen.rectTransform;
-        rect.SetParent(lienzoFranjas.transform, false);
-        return rect;
+        imagen.rectTransform.SetParent(lienzo.transform, false);
+        return imagen;
     }
 
     private void AplicarViewport(Rect viewport)
@@ -209,24 +251,30 @@ public class MoverCamaraFinal : MonoBehaviour
         float arriba = Mathf.Clamp01(viewport.yMax);
 
         lienzoFranjas.enabled = izquierda > 0f || derecha < 1f || abajo > 0f || arriba < 1f;
-        AjustarFranja(franjaSuperior, new Vector2(0f, arriba), Vector2.one);
-        AjustarFranja(franjaInferior, Vector2.zero, new Vector2(1f, abajo));
-        AjustarFranja(franjaIzquierda, new Vector2(0f, abajo), new Vector2(izquierda, arriba));
-        AjustarFranja(franjaDerecha, new Vector2(derecha, abajo), new Vector2(1f, arriba));
+        AjustarRectangulo(franjaSuperior, new Vector2(0f, arriba), Vector2.one);
+        AjustarRectangulo(franjaInferior, Vector2.zero, new Vector2(1f, abajo));
+        AjustarRectangulo(franjaIzquierda, new Vector2(0f, abajo), new Vector2(izquierda, arriba));
+        AjustarRectangulo(franjaDerecha, new Vector2(derecha, abajo), new Vector2(1f, arriba));
     }
 
-    private static void AjustarFranja(RectTransform franja, Vector2 minimo, Vector2 maximo)
+    private static void AjustarRectangulo(RectTransform rectangulo, Vector2 minimo, Vector2 maximo)
     {
-        franja.anchorMin = minimo;
-        franja.anchorMax = maximo;
-        franja.offsetMin = Vector2.zero;
-        franja.offsetMax = Vector2.zero;
+        rectangulo.anchorMin = minimo;
+        rectangulo.anchorMax = maximo;
+        rectangulo.offsetMin = Vector2.zero;
+        rectangulo.offsetMax = Vector2.zero;
     }
 
     private void OnDisable()
     {
         siguienteTemblor = double.PositiveInfinity;
         DetenerTemblor();
+        if (lienzoAvisoTemblor != null)
+        {
+            lienzoAvisoTemblor.enabled = false;
+            Destroy(lienzoAvisoTemblor.gameObject);
+            lienzoAvisoTemblor = null;
+        }
 
         if (recorrido == null)
             return;
