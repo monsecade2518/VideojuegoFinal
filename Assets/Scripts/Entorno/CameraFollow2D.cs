@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class CameraFollow2D : MonoBehaviour
 {
+    private const float FramingMargin = 0.08f;
+
     [Header("Target")]
     [SerializeField] private Transform target;
     [SerializeField] private Vector2 offset = Vector2.zero; // Shift the framing, e.g. (0, 1) to see more above the player.
@@ -24,8 +26,10 @@ public class CameraFollow2D : MonoBehaviour
 
     [Header("Bounds")]
     [SerializeField] private BoxCollider2D levelBounds; // Optional, clamps the camera to the level.
+    [SerializeField] private bool keepTargetInView;
 
     private Camera cam;
+    private SpriteRenderer[] targetSprites;
     private Vector3 velocity; // Internal state for SmoothDamp.
     private Vector3 lastTargetPos;
     private Vector2 currentLookAhead;
@@ -101,8 +105,15 @@ public class CameraFollow2D : MonoBehaviour
             desired.y = fixedY;
         }
 
-        // 3. Clamp to level bounds so we never show outside the level.
-        if (levelBounds != null)
+        bool useSafeFraming = keepTargetInView && cam.orthographic;
+        Vector2 horizontalLimits = default;
+        Vector2 verticalLimits = default;
+        if (useSafeFraming)
+        {
+            GetFramingLimits(out horizontalLimits, out verticalLimits);
+            desired = ClampToFraming(desired, horizontalLimits, verticalLimits);
+        }
+        else if (levelBounds != null)
         {
             desired = ClampToBounds(desired);
         }
@@ -118,8 +129,20 @@ public class CameraFollow2D : MonoBehaviour
             smoothTime
         );
 
+        if (useSafeFraming)
+        {
+            Vector3 correctedPosition = ClampToFraming(smoothedPosition, horizontalLimits, verticalLimits);
+            if (correctedPosition.x != smoothedPosition.x)
+                velocity.x = 0f;
+            if (correctedPosition.y != smoothedPosition.y)
+                velocity.y = 0f;
+            smoothedPosition = correctedPosition;
+        }
+
         Vector3 visiblePosition = smoothedPosition + (Vector3)shakeOffset;
-        if (shakeOffset.sqrMagnitude > 0f && levelBounds != null)
+        if (useSafeFraming)
+            visiblePosition = ClampToFraming(visiblePosition, horizontalLimits, verticalLimits);
+        else if (shakeOffset.sqrMagnitude > 0f && levelBounds != null)
             visiblePosition = ClampToBounds(visiblePosition);
 
         appliedShakeOffset = visiblePosition - smoothedPosition;
@@ -139,6 +162,83 @@ public class CameraFollow2D : MonoBehaviour
     private void OnDisable()
     {
         SetShakeOffset(Vector2.zero);
+    }
+
+    private void GetFramingLimits(out Vector2 horizontal, out Vector2 vertical)
+    {
+        float halfHeight = cam.orthographicSize;
+        float halfWidth = halfHeight * cam.aspect;
+        Bounds targetBounds = GetTargetBounds();
+        Vector2 levelX = new Vector2(float.NegativeInfinity, float.PositiveInfinity);
+        Vector2 levelY = levelX;
+        if (levelBounds != null)
+        {
+            Bounds level = levelBounds.bounds;
+            levelX = GetLevelLimits(level.min.x, level.max.x, halfWidth);
+            levelY = GetLevelLimits(level.min.y, level.max.y, halfHeight);
+        }
+
+        horizontal = GetFramingLimitsForAxis(targetBounds.min.x, targetBounds.max.x, halfWidth, levelX);
+        vertical = GetFramingLimitsForAxis(targetBounds.min.y, targetBounds.max.y, halfHeight, levelY);
+    }
+
+    private Bounds GetTargetBounds()
+    {
+        targetSprites ??= target.GetComponentsInChildren<SpriteRenderer>(true);
+        Bounds bounds = new Bounds(target.position, Vector3.zero);
+        bool hasSpriteBounds = false;
+        foreach (SpriteRenderer renderer in targetSprites)
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                renderer.sprite == null || renderer.forceRenderingOff)
+                continue;
+
+            if (hasSpriteBounds)
+                bounds.Encapsulate(renderer.bounds);
+            else
+                bounds = renderer.bounds;
+            hasSpriteBounds = true;
+        }
+
+        return bounds;
+    }
+
+    private static Vector2 GetLevelLimits(float levelMin, float levelMax, float halfView)
+    {
+        float min = levelMin + halfView;
+        float max = levelMax - halfView;
+        if (min > max)
+            min = max = (levelMin + levelMax) * 0.5f;
+        return new Vector2(min, max);
+    }
+
+    private static Vector2 GetFramingLimitsForAxis(float targetMin, float targetMax, float halfView, Vector2 levelLimits)
+    {
+        float fullMin = targetMax - halfView;
+        float fullMax = targetMin + halfView;
+        if (fullMin > fullMax)
+        {
+            float center = (targetMin + targetMax) * 0.5f;
+            return new Vector2(center, center);
+        }
+
+        float margin = halfView * 2f * FramingMargin;
+        float paddedMin = Mathf.Max(fullMin + margin, levelLimits.x);
+        float paddedMax = Mathf.Min(fullMax - margin, levelLimits.y);
+        if (paddedMin <= paddedMax)
+            return new Vector2(paddedMin, paddedMax);
+
+        // Relax the margin first and move past the level bounds only as far as visibility requires.
+        return new Vector2(
+            Mathf.Clamp(levelLimits.x, fullMin, fullMax),
+            Mathf.Clamp(levelLimits.y, fullMin, fullMax));
+    }
+
+    private static Vector3 ClampToFraming(Vector3 position, Vector2 horizontal, Vector2 vertical)
+    {
+        position.x = Mathf.Clamp(position.x, horizontal.x, horizontal.y);
+        position.y = Mathf.Clamp(position.y, vertical.x, vertical.y);
+        return position;
     }
 
     private Vector3 ClampToBounds(Vector3 pos)

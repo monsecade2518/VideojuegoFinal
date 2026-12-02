@@ -79194,6 +79194,7 @@ MonoBehaviour:
   lookAheadDistance: 2
   lookAheadSmooth: 0.7
   levelBounds: {fileID: 1736599924}
+  keepTargetInView: 1
 --- !u!114 &747590816
 MonoBehaviour:
   m_ObjectHideFlags: 0

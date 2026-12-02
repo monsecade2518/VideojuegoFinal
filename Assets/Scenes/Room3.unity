@@ -50020,6 +50020,7 @@ MonoBehaviour:
   lookAheadDistance: 2
   lookAheadSmooth: 0.7
   levelBounds: {fileID: 1736599924}
+  keepTargetInView: 1
 --- !u!1 &519469003
 GameObject:
   m_ObjectHideFlags: 0
